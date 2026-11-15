@@ -31,8 +31,9 @@ struct PixelPushConstants {
     float alpha_ref;
 };
 // Vertex- and geometry-shader push constants (offset 16): point size for point lists (GX2SetPointSize), written to
-// gl_PointSize; the widescreen HUD squeeze: gl_Position.x *= hud_scale when hud_mode says so (glsl.cpp hud_pos:
-// 0 never, 1 where w != 1, 2 where w == 1 and |x| != 1).
+// gl_PointSize; the widescreen HUD squeeze: gl_Position.x *= hud_scale (wider targets, hud_scale < 1) or
+// gl_Position.y /= hud_scale (taller, > 1) when hud_mode says so (glsl.cpp hud_pos: 0 never, 1 where w != 1, 2 where
+// w == 1 and |x| != 1).
 constexpr uint32_t kVertexPushOffset = 16;
 struct VertexPushConstants {
     float point_size;

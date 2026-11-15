@@ -16,8 +16,8 @@ void precompile_pipelines(const std::function<void(size_t, size_t)>& progress);
 // Our effects, switched live (from the next frame): the Tri look, ambient occlusion, enhanced depth of field, vignette,
 // global illumination.
 void set_effects(bool tri_look, bool ambient_occlusion, bool depth_of_field, bool vignette, bool global_illumination);
-// Widescreen: the TV picture `factor` times wider than 16:9 (1 = 16:9, 1.3125 = 21:9, 2 = 32:9), HUD kept 16:9 in the
-// middle; any thread, from the next frame. The game's camera follows through src/game/widescreen.cpp.
+// Widescreen: the TV picture `factor` times wider than 16:9 (1 = 16:9, 1.3125 = 21:9, 2 = 32:9; 0.9 = 16:10 is
+// 1 / 0.9 taller), HUD kept 16:9 in the middle; any thread, from the next frame. The game's camera follows through src/game/widescreen.cpp.
 void set_widescreen(float factor);
 // Texture replacement packs (<data>/texture_replacements) on/off, live.
 void set_texture_packs(bool on);

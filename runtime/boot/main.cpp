@@ -526,7 +526,7 @@ int main(int argc, char** argv) {
     game::register_filters(settings.bloom, settings.depth_of_field != "off");
     game::register_frame_limit(!headless);  // windowed runs pace frames themselves (FRAME RATE LIMIT)
     game::register_camera_speed();  // camera turns and eases by the frame time, not per frame
-    game::register_widescreen();    // 21:9 / 32:9: the camera's aspect and name tags (the renderer widens the picture)
+    game::register_widescreen();    // 21:9 / 32:9 / 16:10: the camera and name tags (the renderer widens or heightens the picture)
     game::set_aspect_mode(game::aspect_mode_from(settings.aspect_ratio.c_str()));
     game::set_camera_speed(input::control_options().camera_speed);  // Settings -> Input -> Camera speed
     game::register_windpress();     // the windpress push by the frame time, not per frame

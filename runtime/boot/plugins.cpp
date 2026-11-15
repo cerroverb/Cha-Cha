@@ -184,12 +184,13 @@ void camera_after(void*, ChaChaCall* call) {
     g_cam_at = std::chrono::steady_clock::now();
 }
 
-// the game's picture in the window; `wide`: the whole 3D view (wider than 16:9 with an Aspect ratio of 21:9 / 32:9),
-// else its middle 16:9, where the HUD is
+// the game's picture in the window; `wide`: the whole 3D view (wider than 16:9 with an Aspect ratio of 21:9 / 32:9,
+// taller with 16:10), else its middle 16:9, where the HUD is
 void picture_rect(bool wide, float* x, float* y, float* w, float* h) {
-    const float pw = 1280.0f * (wide ? game::widescreen() : 1.0f);
-    const float full = std::min(g_display_w / (1280.0f * game::widescreen()), g_display_h / 720.0f);
-    const float gw = pw * full, gh = 720.0f * full;
+    const float k = game::widescreen();
+    const float full_w = 1280.0f * std::max(k, 1.0f), full_h = 720.0f * std::max(1.0f / k, 1.0f);
+    const float full = std::min(g_display_w / full_w, g_display_h / full_h);
+    const float gw = (wide ? full_w : 1280.0f) * full, gh = (wide ? full_h : 720.0f) * full;
     *x = (g_display_w - gw) * 0.5f;
     *y = (g_display_h - gh) * 0.5f;
     *w = gw;

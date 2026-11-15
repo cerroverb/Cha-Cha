@@ -117,12 +117,14 @@ bool alpha_pass(float a) {
 )";
 
 // Vertex / geometry push constants (shader_abi.h VertexPushConstants). hud_pos: the runtime's widescreen HUD squeeze
-// (x *= hud_scale) for the HUD shaders it names with hud_mode: 1 where w != 1 (panels, gauges; full-screen fades have
-// w == 1), 2 where w == 1 and |x| != 1 (text, icons; full-screen quads and 3D particles keep theirs).
+// for the HUD shaders it names with hud_mode: 1 where w != 1 (panels, gauges; full-screen fades have w == 1), 2 where
+// w == 1 and |x| != 1 (text, icons; full-screen quads and 3D particles keep theirs). hud_scale is the target's
+// height / width scale: below 1 (wider) x *= hud_scale, above 1 (taller, 16:10) y /= hud_scale.
 const char* kVertexPushConstants = R"(layout(push_constant) uniform PushConstants { layout(offset = 16) float point_size; float hud_scale; uint hud_mode; } pc;
 vec4 hud_pos(vec4 p) {
-    if (pc.hud_mode == 1u && p.w != 1.0) p.x *= pc.hud_scale;
-    else if (pc.hud_mode == 2u && p.w == 1.0 && abs(p.x) != 1.0) p.x *= pc.hud_scale;
+    const bool squeeze = (pc.hud_mode == 1u && p.w != 1.0) || (pc.hud_mode == 2u && p.w == 1.0 && abs(p.x) != 1.0);
+    if (squeeze && pc.hud_scale < 1.0) p.x *= pc.hud_scale;
+    else if (squeeze && pc.hud_scale > 1.0) p.y /= pc.hud_scale;
     return p;
 }
 )";

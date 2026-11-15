@@ -648,7 +648,8 @@ private:
     float scale_ = 1.0f;
     uint32_t scaled(uint32_t v) const { return std::max(1u, static_cast<uint32_t>(std::lround(v * scale_))); }
     // widescreen (set_widescreen): the TV-sized render targets and their 1/2 .. 1/16 copies are this much wider than
-    // the guest's (the game's camera is widened to match, src/game/widescreen.cpp); HUD shaders squeeze back to 16:9
+    // the guest's, or 1 / this much taller below 1 (16:10) (the game's camera follows, src/game/widescreen.cpp); HUD
+    // shaders squeeze back to 16:9
     std::atomic<float> want_wide_{1.0f};
     float wide_ = 1.0f;            // this frame's
     uint32_t tv_w_ = 0, tv_h_ = 0;  // the guest TV buffer size (GX2SetTVBuffer)
@@ -662,7 +663,7 @@ private:
     bool wide_target(const GuestSurface& s) const;
     void apply_widescreen();
     void set_widescreen(float factor, uint32_t tv_w, uint32_t tv_h) override {
-        want_wide_ = std::clamp(std::isfinite(factor) ? factor : 1.0f, 1.0f, 3.0f);
+        want_wide_ = std::clamp(std::isfinite(factor) ? factor : 1.0f, 0.5f, 3.0f);
         if (tv_w && tv_h) tv_w_ = tv_w, tv_h_ = tv_h;
     }
     VkPipeline post_pipe_ = VK_NULL_HANDLE;
@@ -1214,8 +1215,10 @@ Image* VkRenderer::target(const GuestSurface& s, bool depth, bool upload) {
     VkImageAspectFlags aspect = VK_IMAGE_ASPECT_COLOR_BIT;
     if (depth) aspect = VK_IMAGE_ASPECT_DEPTH_BIT | (has_stencil(format) ? VK_IMAGE_ASPECT_STENCIL_BIT : 0);
     const bool wide = wide_ != 1.0f && wide_target(s);
-    const uint32_t iw = wide ? std::max(1u, static_cast<uint32_t>(std::lround(s.width * scale_ * wide_))) : scaled(s.width);
-    auto img = create_image(format, VK_IMAGE_TYPE_2D, iw, scaled(s.height), 1, false, usage, aspect);
+    const auto stretched = [&](uint32_t v, float k) { return std::max(1u, static_cast<uint32_t>(std::lround(v * scale_ * k))); };
+    const uint32_t iw = wide && wide_ > 1.0f ? stretched(s.width, wide_) : scaled(s.width);
+    const uint32_t ih = wide && wide_ < 1.0f ? stretched(s.height, 1.0f / wide_) : scaled(s.height);
+    auto img = create_image(format, VK_IMAGE_TYPE_2D, iw, ih, 1, false, usage, aspect);
     if (!img) return nullptr;
     img->surf = s;
     img->sx = static_cast<float>(img->width) / static_cast<float>(s.width);
@@ -2500,9 +2503,9 @@ void VkRenderer::draw(const DrawState& st, const DrawCall& call) {
                           vk_.depth_bias_clamp ? -std::fabs(st.poly_offset[4]) : 0.0f, -std::fabs(st.poly_offset[bias_back ? 3 : 1]));
     const abi::PixelPushConstants ppc{st.alpha_test && !(debug_ & 1) ? st.alpha_func : 7u, st.alpha_ref};
     vkCmdPushConstants(c, layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof ppc, &ppc);
-    // widescreen: the game's HUD shaders squeeze their screen-space x back into the middle 16:9 of a widened target
+    // widescreen: the game's HUD shaders squeeze their screen-space x (y for a taller target) back into the middle 16:9
     uint32_t hud_mode = 0;
-    if (ref && ref->sx > ref->sy * 1.001f && !hud_shaders_.empty()) {
+    if (ref && std::fabs(ref->sx - ref->sy) > ref->sy * 0.001f && !hud_shaders_.empty()) {
         if (auto h = hud_shaders_.find({kStageVertex, vs->key}); h != hud_shaders_.end() && (hud_phase_ || !frame_scene_ || h->second != 1))
             hud_mode = h->second;
         if (gs)
@@ -3155,12 +3158,13 @@ bool VkRenderer::wide_target(const GuestSurface& s) const {
 }
 
 // A new widescreen factor (any thread: set_widescreen) is taken at the end of a frame: the cached render targets are
-// dropped (the game clears them before use) and made again at the new width.
+// dropped (the game clears them before use) and made again at the new size.
 void VkRenderer::apply_widescreen() {
     const float want = want_wide_;
     if (want == wide_) return;
     wide_ = want;
-    std::printf("renderer: widescreen %.3f (%s)\n", wide_, wide_ == 1.0f ? "16:9" : "wider TV targets, HUD kept 16:9");
+    std::printf("renderer: widescreen %.3f (%s)\n", wide_,
+                wide_ == 1.0f ? "16:9" : wide_ > 1.0f ? "wider TV targets, HUD kept 16:9" : "taller TV targets, HUD kept 16:9");
     for (auto& [k, t] : targets_)
         if (wide_target(t->surf)) fc().garbage.push_back(std::move(t));
     std::erase_if(targets_, [](const auto& kv) { return !kv.second; });

@@ -1597,14 +1597,14 @@ void Launcher::Impl::draw_page_display(PanelLayout& p) {
                         "the internal resolution. The game itself has no anti-aliasing."),
               sharp, 2))
         draft.sharp_scaling = sharp != 0;
-    static const std::vector<std::string> kAspects = {"16:9", "21:9", "32:9", "auto"};
-    static const std::vector<std::string> kAspectNames = {"16:9", "21:9", "32:9", "Auto (window)"};
+    static const std::vector<std::string> kAspects = {"16:9", "16:10", "21:9", "32:9", "auto"};
+    static const std::vector<std::string> kAspectNames = {"16:9", "16:10", "21:9", "32:9", "Auto (window)"};
     int aspect_i = static_cast<int>(std::find(kAspects.begin(), kAspects.end(), draft.aspect_ratio) - kAspects.begin());
     if (aspect_i >= static_cast<int>(kAspects.size())) aspect_i = 0;
     if (cycle(value_row(p, "Aspect ratio", kAspectNames[static_cast<size_t>(aspect_i)],
                         "The picture's shape. 16:9 is the game's own (bars at the sides on a wider screen). 21:9 and 32:9 "
-                        "show more of the world to the left and right on ultrawide screens, with the HUD kept 16:9 in the "
-                        "middle. Auto follows the window's shape."),
+                        "show more of the world to the left and right on ultrawide screens, 16:10 more above and below, "
+                        "with the HUD kept 16:9 in the middle. Auto follows the window's shape."),
               aspect_i, static_cast<int>(kAspects.size())))
         draft.aspect_ratio = kAspects[static_cast<size_t>(aspect_i)];
     group_end(p);
